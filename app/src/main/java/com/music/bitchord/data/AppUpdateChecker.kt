@@ -120,7 +120,16 @@ object AppUpdateChecker {
         val asset: UpdateAsset?,
     )
 
-    suspend fun check() = withContext(Dispatchers.IO) {
+    suspend fun check() {
+        // Fork patch: update polling disabled. This fork must never offer or
+        // install official upstream builds over itself; updates arrive via
+        // the fork's own CI artifacts/releases instead.
+        _available.value = null
+        return
+    }
+
+    @Suppress("unused")
+    private suspend fun checkUpstream() = withContext(Dispatchers.IO) {
         runCatching {
             val prefix = BuildConfig.UPDATE_APK_PREFIX
             val abis = Build.SUPPORTED_ABIS.toList()

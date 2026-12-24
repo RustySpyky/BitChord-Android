@@ -902,6 +902,8 @@ object AppSettings {
     val listenBrainzEnabled = MutableStateFlow(false)
     val listenBrainzToken = MutableStateFlow("")
     val listenBrainzPrimaryArtistOnly = MutableStateFlow(false)
+    /** Fork patch: label sent as both ListenBrainz media_player and submission_client. */
+    val listenBrainzClientLabel = MutableStateFlow(DEFAULT_LISTENBRAINZ_CLIENT_LABEL)
     /**
      * Self-hosted Resonance scrobbling.
      *
@@ -1367,6 +1369,7 @@ object AppSettings {
         listenBrainzEnabled.value = prefs.getBoolean(KEY_LISTENBRAINZ_ENABLED, false)
         listenBrainzToken.value = secret(KEY_LISTENBRAINZ_TOKEN)
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
+        listenBrainzClientLabel.value = prefs.getString(KEY_LISTENBRAINZ_CLIENT_LABEL, DEFAULT_LISTENBRAINZ_CLIENT_LABEL).orEmpty().trim().ifBlank { DEFAULT_LISTENBRAINZ_CLIENT_LABEL }
         resonanceEnabled.value = prefs.getBoolean(KEY_RESONANCE_ENABLED, false)
         resonanceServer.value = prefs.getString(KEY_RESONANCE_SERVER, "").orEmpty()
         resonanceUsername.value = prefs.getString(KEY_RESONANCE_USERNAME, "").orEmpty()
@@ -2288,6 +2291,12 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, value).apply()
     }
 
+    fun setListenBrainzClientLabel(value: String) {
+        val normalized = value.trim().ifBlank { DEFAULT_LISTENBRAINZ_CLIENT_LABEL }
+        listenBrainzClientLabel.value = normalized
+        prefs.edit().putString(KEY_LISTENBRAINZ_CLIENT_LABEL, normalized).apply()
+    }
+
     fun setResonanceEnabled(value: Boolean) {
         resonanceEnabled.value = value
         prefs.edit().putBoolean(KEY_RESONANCE_ENABLED, value).apply()
@@ -2853,6 +2862,8 @@ object AppSettings {
     private const val KEY_LISTENBRAINZ_ENABLED = "listenbrainz_enabled"
     private const val KEY_LISTENBRAINZ_TOKEN = "listenbrainz_token"
     private const val KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY = "listenbrainz_primary_artist_only"
+    private const val KEY_LISTENBRAINZ_CLIENT_LABEL = "listenbrainz_client_label"
+    const val DEFAULT_LISTENBRAINZ_CLIENT_LABEL = "BitChord"
     private const val KEY_RESONANCE_ENABLED = "resonance_enabled"
     private const val KEY_RESONANCE_SERVER = "resonance_server"
     private const val KEY_RESONANCE_USERNAME = "resonance_username"

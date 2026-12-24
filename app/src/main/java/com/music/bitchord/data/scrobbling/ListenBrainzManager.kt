@@ -27,6 +27,7 @@ object ListenBrainzManager {
     const val HTTP_TRANSPORT_FAILURE = -1
 
     private const val MIN_LISTEN_TIMESTAMP = 1_033_430_400L
+    const val DEFAULT_CLIENT_LABEL = "BitChord"
 
     suspend fun submitPlayingNow(
         token: String,
@@ -34,11 +35,12 @@ object ListenBrainzManager {
         positionMs: Long,
         durationMsOverride: Long? = null,
         primaryArtistOnly: Boolean = false,
+        clientLabel: String = DEFAULT_CLIENT_LABEL,
     ): Boolean {
         if (token.isBlank() || song == null) return false
         val durationMs = durationMsOverride ?: parseDurationMs(song.durationText)
         val artist = if (primaryArtistOnly) song.artist.primaryArtist() else song.artist
-        val metadata = trackMetadata(artist, song.title, song.albumName, durationMs, "\"position_ms\":$positionMs,")
+        val metadata = trackMetadata(artist, song.title, song.albumName, durationMs, "\"position_ms\":$positionMs,", clientLabel)
         val bodyJson = "{\"listen_type\":\"playing_now\",\"payload\":[{$metadata}]}"
         return post(token, bodyJson, "playing_now") in 200..299
     }
@@ -50,6 +52,7 @@ object ListenBrainzManager {
         endMs: Long,
         durationMsOverride: Long? = null,
         primaryArtistOnly: Boolean = false,
+        clientLabel: String = DEFAULT_CLIENT_LABEL,
     ): Boolean {
         if (token.isBlank() || song == null) return false
         val durationMs = durationMsOverride ?: parseDurationMs(song.durationText)
@@ -63,6 +66,7 @@ object ListenBrainzManager {
             startMs = startMs,
             endMs = endMs,
             listenedAtSeconds = startMs / 1000L,
+            clientLabel = clientLabel,
         ) in 200..299
     }
 
@@ -81,6 +85,7 @@ object ListenBrainzManager {
         startMs: Long,
         endMs: Long,
         listenedAtSeconds: Long,
+        clientLabel: String = DEFAULT_CLIENT_LABEL,
     ): Int {
         if (token.isBlank()) return 401
         val durationMs = (durationSeconds ?: 0).coerceAtLeast(0) * 1000L
@@ -95,18 +100,21 @@ object ListenBrainzManager {
                 album = album,
                 durationMs = durationMs,
                 extra = "\"start_ms\":$startMs,\"end_ms\":$endMs,",
+                clientLabel = clientLabel,
             )
         val bodyJson = "{\"listen_type\":\"single\",\"payload\":[{\"listened_at\":$listenedAt,$metadata}]}"
         return post(token, bodyJson, "finished")
     }
 
-    private fun trackMetadata(
+    internal fun trackMetadata(
         artist: String,
         track: String,
         album: String?,
         durationMs: Long,
         extra: String,
+        clientLabel: String = DEFAULT_CLIENT_LABEL,
     ): String {
+        val label = escapeJson(clientLabel.trim().ifBlank { DEFAULT_CLIENT_LABEL })
         // The API rejects a zero/negative duration_ms, and it is optional — so
         // only send it when it is actually known.
         val durationPart = if (durationMs > 0) "\"duration_ms\":$durationMs," else ""
@@ -117,7 +125,7 @@ object ListenBrainzManager {
                 .orEmpty()
         return "\"track_metadata\":{\"artist_name\":\"${escapeJson(artist)}\"," +
             "\"track_name\":\"${escapeJson(track)}\",$releasePart\"additional_info\":{" +
-            "$durationPart$extra\"submission_client\":\"BitChord\"}}"
+            "$durationPart$extra\"media_player\":\"$label\",\"submission_client\":\"$label\"}}"
     }
 
     private suspend fun post(

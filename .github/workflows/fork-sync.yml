@@ -1,0 +1,64 @@
+name: Fork upstream sync
+
+# Weekly light sync: merge upstream only when it moved; build only on a real
+# merge. A conflict fails the run and leaves main (and prior artifacts) alone.
+# Note: scheduled workflows in forks are disabled until enabled in Actions.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge upstream if it moved
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/kushagrasinghx/BitChord.git
+          git fetch upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Upstream already merged; nothing to do."
+            exit 0
+          fi
+          git merge --no-edit upstream/main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.merge.outputs.changed == 'true'
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+      - name: Test and build dev APK
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          {
+            echo "LASTFM_API_KEY="
+            echo "LASTFM_SECRET="
+            echo "LISTEN_TOGETHER_SERVER="
+            echo "ADDON_AUTH_SERVER="
+          } > local.properties
+          chmod +x gradlew
+          ./gradlew testDevDebugUnitTest assembleDevDebug -Pbitchord.bundleWear=false
+      - uses: actions/upload-artifact@v4
+        if: steps.merge.outputs.changed == 'true'
+        with:
+          name: bitchord-android-fork-dev-debug
+          path: app/build/outputs/apk/dev/debug/*.apk
+          if-no-files-found: error
+      - name: Push merged main
+        if: steps.merge.outputs.changed == 'true'
+        run: git push origin HEAD:main

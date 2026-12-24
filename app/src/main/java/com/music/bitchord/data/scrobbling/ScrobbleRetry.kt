@@ -301,6 +301,7 @@ object ScrobbleRetry {
                             startMs = event.startMs,
                             endMs = event.endMs,
                             listenedAtSeconds = event.listenedAtSeconds,
+                            clientLabel = AppSettings.listenBrainzClientLabel.value,
                         )
                     classifyListenBrainz(code)
                 }

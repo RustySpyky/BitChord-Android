@@ -365,9 +365,12 @@ object ListenTogether {
      * The default party server this build ships pointed at, from `LISTEN_TOGETHER_SERVER`
      * in `local.properties` or build environment.
      */
+    // Fork patch: an empty/invalid build-time server means no default party
+    // backend in this build (hasServer=false) rather than a startup crash.
+    // A custom server typed in the UI still works.
     val defaultServer: String = when (val res = parseAndNormalizeServerUrl(BuildConfig.LISTEN_TOGETHER_SERVER)) {
         is ServerUrlValidationResult.Valid -> res.normalizedUrl
-        is ServerUrlValidationResult.Invalid -> error("Invalid BuildConfig.LISTEN_TOGETHER_SERVER: ${BuildConfig.LISTEN_TOGETHER_SERVER}")
+        is ServerUrlValidationResult.Invalid -> ""
     }
 
     /**

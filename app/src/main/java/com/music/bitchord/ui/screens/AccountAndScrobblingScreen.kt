@@ -19,11 +19,17 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import com.music.bitchord.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
@@ -64,6 +70,8 @@ fun AccountAndScrobblingScreen(
     val listenBrainzEnabled by AppSettings.listenBrainzEnabled.collectAsStateWithLifecycle()
     val listenBrainzToken by AppSettings.listenBrainzToken.collectAsStateWithLifecycle()
     val listenBrainzPrimaryArtistOnly by AppSettings.listenBrainzPrimaryArtistOnly.collectAsStateWithLifecycle()
+    val listenBrainzClientLabel by AppSettings.listenBrainzClientLabel.collectAsStateWithLifecycle()
+    var showListenBrainzLabelDialog by remember { mutableStateOf(false) }
     val resonanceEnabled by AppSettings.resonanceEnabled.collectAsStateWithLifecycle()
     val resonanceServer by AppSettings.resonanceServer.collectAsStateWithLifecycle()
     val resonanceUsername by AppSettings.resonanceUsername.collectAsStateWithLifecycle()
@@ -207,6 +215,14 @@ fun AccountAndScrobblingScreen(
                             )
                         },
                         onClick = { AppSettings.setListenBrainzPrimaryArtistOnly(!listenBrainzPrimaryArtistOnly) },
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        icon = SfIcons.Tune,
+                        title = stringResource(R.string.listenbrainz_client_label),
+                        subtitle = stringResource(R.string.listenbrainz_client_label_subtitle, listenBrainzClientLabel),
+                        value = listenBrainzClientLabel,
+                        onClick = { showListenBrainzLabelDialog = true },
                     )
                 }
                 RowDivider()
@@ -408,6 +424,39 @@ fun AccountAndScrobblingScreen(
         }
 
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (showListenBrainzLabelDialog) {
+        var labelInput by remember(listenBrainzClientLabel) { mutableStateOf(listenBrainzClientLabel) }
+        AlertDialog(
+            onDismissRequest = { showListenBrainzLabelDialog = false },
+            title = { Text(stringResource(R.string.listenbrainz_client_label)) },
+            text = {
+                Column {
+                    listOf("BitChord", "BitChord Fork", "BitChord Karaoke").forEach { preset ->
+                        TextButton(onClick = { labelInput = preset }) { Text(preset) }
+                    }
+                    OutlinedTextField(
+                        value = labelInput,
+                        onValueChange = { labelInput = it },
+                        label = { Text(stringResource(R.string.listenbrainz_client_label_custom)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    AppSettings.setListenBrainzClientLabel(labelInput)
+                    showListenBrainzLabelDialog = false
+                }) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showListenBrainzLabelDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 
