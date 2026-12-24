@@ -52,12 +52,12 @@ jobs:
             echo "ADDON_AUTH_SERVER="
           } > local.properties
           chmod +x gradlew
-          ./gradlew testDevDebugUnitTest assembleDevDebug -Pbitchord.bundleWear=false
+          ./gradlew testDevDebugUnitTest assembleDevBenchmark -Pbitchord.bundleWear=false
       - uses: actions/upload-artifact@v4
         if: steps.merge.outputs.changed == 'true'
         with:
-          name: bitchord-android-fork-dev-debug
-          path: app/build/outputs/apk/dev/debug/*.apk
+          name: bitchord-android-fork-arm64-benchmark
+          path: app/build/outputs/apk/dev/benchmark/*arm64-v8a*.apk
           if-no-files-found: error
       - name: Push merged main
         if: steps.merge.outputs.changed == 'true'

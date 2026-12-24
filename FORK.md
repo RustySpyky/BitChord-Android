@@ -12,8 +12,14 @@ Fork of [kushagrasinghx/BitChord](https://github.com/kushagrasinghx/BitChord)
   never offered over this fork. Updates come from this repo's CI artifacts.
 - Karaoke stays beta-gated and session-only (battery); no persistent sing mode
   or transpose in this fork yet.
-- CI builds the **dev flavour** (`com.dev.bitchord`, "BitChord Dev") debug APK
-  with no upstream secrets, so it installs beside official BitChord. Debug
+- CI builds **one arm64-v8a APK**: the dev flavour's `benchmark` build type
+  (release R8/resource shrinking, debug-signed, package
+  `com.dev.bitchord.benchmark`, "BitChord Dev"), artifact
+  `bitchord-android-fork-arm64-benchmark`, with no upstream secrets. It
+  installs beside official BitChord. (The earlier dev-debug artifact bundled
+  all four ABI splits of an unshrunk debug build and weighed 363 MB; the
+  single shrunk arm64 APK is official-release-sized. Karaoke/Automix ONNX
+  models are not packaged; the app downloads them on first use.) Debug
   signing means a later CI build may need an uninstall first if the CI debug
   key changes.
 - `.github/workflows/fork-sync.yml` merges upstream weekly (enable scheduled

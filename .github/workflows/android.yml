@@ -1,7 +1,11 @@
-name: Android Fork Dev APK
+name: Android Fork arm64 APK
 
-# Fork workflow: no upstream secrets, no signed prod build. Builds the dev
-# flavour (com.dev.bitchord) so it installs beside official BitChord.
+# Fork workflow: no upstream secrets, no signed prod build. Builds ONE
+# arm64-v8a APK from the dev flavour's benchmark build type: release R8 /
+# resource shrinking, debug-signed, package com.dev.bitchord.benchmark, so it
+# installs beside official BitChord (and beside a dev debug build).
+# The old assembleDevDebug upload bundled all four ABI splits (armeabi-v7a,
+# arm64-v8a, x86_64, universal) of an unshrunk debug build: 363 MB artifact.
 on:
   push:
     branches: [main]
@@ -12,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-dev-debug:
+  build-dev-benchmark-arm64:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,10 +34,15 @@ jobs:
             echo "ADDON_AUTH_SERVER="
           } > local.properties
       - run: chmod +x gradlew
-      - name: Build dev debug APK
-        run: ./gradlew assembleDevDebug -Pbitchord.bundleWear=false
+      - name: Build dev benchmark APKs (release-like, debug-signed)
+        run: ./gradlew assembleDevBenchmark -Pbitchord.bundleWear=false
+      - name: Keep only the arm64-v8a APK
+        run: |
+          ls -lh app/build/outputs/apk/dev/benchmark/
+          count=$(ls app/build/outputs/apk/dev/benchmark/*arm64-v8a*.apk | wc -l)
+          [ "$count" -eq 1 ] || { echo "expected 1 arm64 APK, got $count"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
-          name: bitchord-android-fork-dev-debug
-          path: app/build/outputs/apk/dev/debug/*.apk
+          name: bitchord-android-fork-arm64-benchmark
+          path: app/build/outputs/apk/dev/benchmark/*arm64-v8a*.apk
           if-no-files-found: error
