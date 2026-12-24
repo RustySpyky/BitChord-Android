@@ -1680,4 +1680,7 @@
     <string name="disable_artist_video_subtitle">在藝人頁面和首頁精選推薦中顯示靜態照片，而非循環影片</string>
     <string name="keep_screen_on">保持螢幕開啟</string>
     <string name="keep_screen_on_subtitle">開啟「正在播放」時保持螢幕開啟；裝置的螢幕逾時設定不變</string>
+    <string name="listenbrainz_client_label">ListenBrainz client label</string>
+    <string name="listenbrainz_client_label_subtitle">Sent as media_player and submission_client: %1$s</string>
+    <string name="listenbrainz_client_label_custom">Custom label</string>
 </resources>

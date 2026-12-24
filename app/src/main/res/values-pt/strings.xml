@@ -1748,4 +1748,7 @@
     <string name="connect_addon_already">%1$s já está aqui</string>
     <string name="connect_addon_failed">Não foi possível adicionar %1$s</string>
     <string name="connect_footer">Funciona na mesma rede Wi-Fi ou Ethernet, no hotspot deste celular e por ancoragem USB. Um PC pareado se reconecta sozinho, mesmo após reiniciar ou mudar de endereço IP.</string>
+    <string name="listenbrainz_client_label">ListenBrainz client label</string>
+    <string name="listenbrainz_client_label_subtitle">Sent as media_player and submission_client: %1$s</string>
+    <string name="listenbrainz_client_label_custom">Custom label</string>
 </resources>

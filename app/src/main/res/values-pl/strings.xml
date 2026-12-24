@@ -1790,4 +1790,7 @@
     <string name="connect_addon_already">%1$s już tu jest</string>
     <string name="connect_addon_failed">Nie udało się dodać %1$s</string>
     <string name="connect_footer">Działa w tej samej sieci Wi-Fi lub Ethernet, przez hotspot tego telefonu i przez udostępnianie internetu przez USB. Sparowany komputer łączy się ponownie sam, nawet po restarcie lub zmianie adresu IP.</string>
+    <string name="listenbrainz_client_label">ListenBrainz client label</string>
+    <string name="listenbrainz_client_label_subtitle">Sent as media_player and submission_client: %1$s</string>
+    <string name="listenbrainz_client_label_custom">Custom label</string>
 </resources>

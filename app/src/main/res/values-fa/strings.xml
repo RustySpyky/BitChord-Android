@@ -1507,4 +1507,7 @@
     <string name="connect_addon_already">%1$s از قبل اینجاست</string>
     <string name="connect_addon_failed">افزودن %1$s ممکن نشد</string>
     <string name="connect_footer">در همان شبکهٔ Wi-Fi یا اترنت، روی هات‌اسپات این گوشی و از طریق اشتراک اینترنت USB کار می‌کند. رایانهٔ جفت‌شده خودش دوباره وصل می‌شود، حتی پس از راه‌اندازی مجدد یا تغییر نشانی IP.</string>
+    <string name="listenbrainz_client_label">ListenBrainz client label</string>
+    <string name="listenbrainz_client_label_subtitle">Sent as media_player and submission_client: %1$s</string>
+    <string name="listenbrainz_client_label_custom">Custom label</string>
 </resources>
