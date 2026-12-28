@@ -1,0 +1,106 @@
+name: Upstream release sync
+
+# Release-gated upstream sync for Ryan's fork of TeamBitChord/BitChord.
+# Weekly: if upstream published a new (non-prerelease) release tag that is
+# not yet merged into main, merge that tag, push, and build in this same
+# run (pushes made with GITHUB_TOKEN do not trigger other workflows).
+# Clean merge -> build artifact named with the upstream version.
+# Conflict -> run fails visibly; main is left untouched.
+# Already merged -> quiet success, no build. Artifacts only, no Releases.
+# Replaces the disabled fork-sync.yml idea, release-gated. Debug-signed
+# dev-benchmark build as in android.yml; no signing secrets exist here.
+on:
+  schedule:
+    - cron: "43 3 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-release-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge latest upstream release if new
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.merge.outputs.changed }}
+      tag: ${{ steps.merge.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check for a new upstream release and merge it
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM: TeamBitChord/BitChord
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Latest non-prerelease upstream release with a version tag
+          # (skips nightlies and non-version releases like models-v1).
+          TAG=$(gh api "repos/$UPSTREAM/releases?per_page=30" \
+            --jq '[.[] | select(.prerelease == false and .draft == false and (.tag_name | test("^v[0-9]")))][0].tag_name // empty')
+          if [ -z "$TAG" ]; then
+            echo "No upstream version release found; nothing to do."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Latest upstream release: $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          git remote add upstream "https://github.com/$UPSTREAM.git"
+          git fetch upstream "refs/tags/$TAG:refs/tags/upstream-$TAG"
+          TARGET=$(git rev-parse "refs/tags/upstream-$TAG^{commit}")
+          if git merge-base --is-ancestor "$TARGET" HEAD; then
+            echo "Upstream $TAG is already merged into main; nothing to do."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git merge --no-edit -m "Merge upstream $UPSTREAM $TAG" "$TARGET"; then
+            echo "::error::Merge conflict merging upstream $TAG into main. Conflicting files:"
+            git diff --name-only --diff-filter=U || true
+            echo "Resolve manually; fork patches were left untouched."
+            exit 1
+          fi
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build dev benchmark arm64 APK
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+      - name: Write empty local.properties (no upstream secrets)
+        run: |
+          {
+            echo "LASTFM_API_KEY="
+            echo "LASTFM_SECRET="
+            echo "LISTEN_TOGETHER_SERVER="
+            echo "ADDON_AUTH_SERVER="
+          } > local.properties
+      - run: chmod +x gradlew
+      - name: Build dev benchmark APKs (release-like, debug-signed)
+        run: ./gradlew assembleDevBenchmark -Pbitchord.bundleWear=false
+      - name: Keep only the arm64-v8a APK
+        run: |
+          ls -lh app/build/outputs/apk/dev/benchmark/
+          count=$(ls app/build/outputs/apk/dev/benchmark/*arm64-v8a*.apk | wc -l)
+          [ "$count" -eq 1 ] || { echo "expected 1 arm64 APK, got $count"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bitchord-android-fork-arm64-benchmark-${{ needs.sync.outputs.tag }}
+          path: app/build/outputs/apk/dev/benchmark/*arm64-v8a*.apk
+          if-no-files-found: error
